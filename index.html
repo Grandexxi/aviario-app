@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#00428C">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Aviário">
+<title>Aviário do Ricardo</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--azul:#00428C;--azul2:#003366;--fundo:#eef3f9;--cartao:#fff;--texto:#16222e;--cinza:#5d6d7d;--linha:#d7e1ec;--ok:#177245;--aviso:#b3261e;--ambar:#9a6700}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,system-ui,"Segoe UI",sans-serif;background:var(--fundo);color:var(--texto);padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+header{background:var(--azul);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 18px 14px;position:sticky;top:0;z-index:5}
+header h1{margin:0;font-size:22px}
+header p{margin:3px 0 0;font-size:13px;opacity:.88}
+main{max-width:640px;margin:0 auto;padding:14px}
+section.ecra{display:none}section.ecra.ativo{display:block}
+h2{font-size:19px;margin:6px 2px 12px}
+.cartao{background:var(--cartao);border:1px solid var(--linha);border-radius:16px;padding:14px;margin-bottom:11px;box-shadow:0 1px 3px rgba(0,40,80,.06)}
+.cartao.urgente{border-left:6px solid var(--aviso)}
+.cartao.aviso{border-left:6px solid #e0a800}
+.linha{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.titulo{font-weight:700;font-size:16px}
+.sub{color:var(--cinza);font-size:13px;line-height:1.5;margin-top:3px}
+.etiqueta{flex:none;font-size:11px;font-weight:700;padding:4px 9px;border-radius:999px;background:var(--azul);color:#fff}
+.etiqueta.clara{background:#e3edf8;color:var(--azul)}
+.etiqueta.vermelha{background:var(--aviso)}
+button{font:inherit;cursor:pointer}
+.btn{display:block;width:100%;border:0;border-radius:13px;padding:14px;font-size:16px;font-weight:700;background:var(--azul);color:#fff;margin-top:10px;min-height:52px}
+.btn:active{background:var(--azul2)}
+.btn.sec{background:#e3edf8;color:var(--azul)}
+.btn.perigo{background:#fbe9e7;color:var(--aviso)}
+.btn.pequeno{width:auto;display:inline-block;padding:9px 13px;font-size:14px;min-height:42px;margin:8px 6px 0 0}
+nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--linha);display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:env(safe-area-inset-bottom);z-index:6}
+nav button{border:0;background:none;padding:11px 2px 9px;font-size:13px;color:var(--cinza)}
+nav button.ativo{color:var(--azul);font-weight:800;box-shadow:inset 0 3px 0 var(--azul)}
+input,select,textarea{width:100%;font:inherit;font-size:16px;padding:12px;border:1px solid var(--linha);border-radius:11px;background:#fff;margin:4px 0 12px}
+label{font-size:13px;font-weight:700;color:var(--cinza)}
+.filtros{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px}
+.filtros button{border:1px solid var(--linha);background:#fff;border-radius:999px;padding:8px 13px;font-size:14px}
+.filtros button.ativo{background:var(--azul);color:#fff;border-color:var(--azul);font-weight:700}
+.barra{height:8px;background:#e3edf8;border-radius:99px;overflow:hidden;margin:9px 0 4px}
+.barra i{display:block;height:100%;background:var(--azul)}
+.ovos{font-size:19px;letter-spacing:4px;margin:5px 0}
+.vazio{text-align:center;color:var(--cinza);padding:34px 18px;line-height:1.6}
+#modal{position:fixed;inset:0;background:rgba(10,25,45,.55);display:none;z-index:20;overflow:auto}
+#modal.aberto{display:block}
+.folha{background:#fff;max-width:600px;margin:22px auto;border-radius:20px;padding:20px 18px calc(20px + env(safe-area-inset-bottom))}
+.folha h3{margin:0 0 14px;font-size:19px}
+.grelha{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.contadores{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:12px}
+.contadores div{background:#fff;border:1px solid var(--linha);border-radius:14px;padding:11px;text-align:center}
+.contadores b{font-size:21px;color:var(--azul);display:block}
+.contadores span{font-size:11px;color:var(--cinza)}
+small.nota{color:var(--cinza);line-height:1.5;display:block;margin-top:8px}
+</style>
+</head>
+<body>
+<header><h1>Aviário do Ricardo</h1><p id="cabecalho-sub">Gaiolas 1–23 + viveiro</p></header>
+<main>
+<section class="ecra ativo" id="ecra-inicio">
+  <h2>Hoje</h2>
+  <div class="contadores" id="contadores"></div>
+  <div id="alertas"></div>
+  <div class="cartao">
+    <div class="titulo">Dados e backup</div>
+    <div class="sub">Os dados vivem neste telemóvel. Exporta um backup com regularidade e guarda-o fora da app.</div>
+    <button class="btn" id="btn-exportar">Exportar backup (JSON)</button>
+    <button class="btn sec" id="btn-importar">Importar backup</button>
+    <input type="file" id="ficheiro-importar" accept="application/json,.json" hidden>
+    <button class="btn sec" id="btn-exemplo">Carregar dados de exemplo</button>
+    <button class="btn perigo" id="btn-apagar-exemplo" hidden>Apagar dados de exemplo</button>
+    <small class="nota" id="estado-backup"></small>
+  </div>
+  <div class="cartao">
+    <div class="titulo">Tempos por espécie (dias)</div>
+    <div class="sub">Valores de partida aprovados. Podes afinar depois da primeira época.</div>
+    <div id="tempos"></div>
+    <button class="btn sec" id="btn-guardar-tempos">Guardar tempos</button>
+  </div>
+</section>
+
+<section class="ecra" id="ecra-aves">
+  <h2>Aves</h2>
+  <input id="pesquisa-ave" type="search" placeholder="Pesquisar anilha…" autocomplete="off">
+  <div class="filtros" id="filtro-especie">
+    <button data-f="" class="ativo">Todas</button><button data-f="pintassilgo">Pintassilgos</button>
+    <button data-f="canario">Canários</button><button data-f="tentilhao">Tentilhões</button>
+  </div>
+  <button class="btn" id="btn-nova-ave">+ Registar ave</button>
+  <div style="height:12px"></div>
+  <div id="lista-aves"></div>
+</section>
+
+<section class="ecra" id="ecra-casais">
+  <h2>Casais</h2>
+  <button class="btn" id="btn-novo-casal">+ Formar casal</button>
+  <div style="height:12px"></div>
+  <div id="lista-casais"></div>
+</section>
+
+<section class="ecra" id="ecra-posturas">
+  <h2>Posturas</h2>
+  <div id="lista-posturas"></div>
+</section>
+</main>
+
+<nav>
+  <button data-ecra="inicio" class="ativo">Início</button>
+  <button data-ecra="aves">Aves</button>
+  <button data-ecra="casais">Casais</button>
+  <button data-ecra="posturas">Posturas</button>
+</nav>
+
+<div id="modal"><div class="folha" id="folha"></div></div>
+
+<script>
+"use strict";
+/* ---------- constantes e datas (funções puras, testáveis) ---------- */
+const CHAVE = "aviario-ricardo-v1";
+const ESPECIES = {
+  pintassilgo:{nome:"Pintassilgo",incubacao:13,anilhar:6,desmame:28},
+  canario:{nome:"Canário",incubacao:13,anilhar:6,desmame:24},
+  tentilhao:{nome:"Tentilhão",incubacao:13,anilhar:7,desmame:28}
+};
+const LOCAIS = [];
+for(let i=1;i<=23;i++) LOCAIS.push("Gaiola "+i);
+LOCAIS.push("Viveiro");
+function hojeISO(d){ d=d||new Date(); const p=n=>String(n).padStart(2,"0");
+  return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate()); }
+function somarDias(iso,n){ const d=new Date(iso+"T12:00:00"); d.setDate(d.getDate()+n); return hojeISO(d); }
+function diffDias(a,b){ return Math.round((new Date(b+"T12:00:00")-new Date(a+"T12:00:00"))/86400000); }
+function fmtData(iso){ if(!iso) return "—"; const m=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+  const p=iso.split("-"); return Number(p[2])+" "+m[Number(p[1])-1]; }
+function lotePronto(ovosReservados,ultimoOvo,hoje){
+  if(ovosReservados>=4) return true;
+  if(ovosReservados>=1 && ultimoOvo && diffDias(ultimoOvo,hoje)>=2) return true;
+  return false;
+}
+function dataEclosao(inicioIncubacao,dias){ return inicioIncubacao?somarDias(inicioIncubacao,dias):null; }
+function idadeDias(nascimento,hoje){ return nascimento?diffDias(nascimento,hoje):null; }
+
+/* ---------- estado ---------- */
+function estadoVazio(){ return {versao:1,exemplo:false,aves:[],casais:[],posturas:[],ovos:[],
+  tempos:JSON.parse(JSON.stringify(ESPECIES))}; }
+let S = estadoVazio();
+function guardar(){ try{ localStorage.setItem(CHAVE,JSON.stringify(S)); }catch(e){ alert("Não consegui guardar: "+e.message); } }
+function carregar(){ try{ const t=localStorage.getItem(CHAVE); if(t){ const o=JSON.parse(t);
+  if(o && o.versao===1){ S=Object.assign(estadoVazio(),o); } } }catch(e){} }
+let seq=Date.now();
+function id(){ return "x"+(++seq).toString(36); }
+const $=s=>document.querySelector(s);
+function esc(t){ return String(t==null?"":t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+const avePorId=id=>S.aves.find(a=>a.id===id);
+const casalPorId=id=>S.casais.find(c=>c.id===id);
+const posturaPorId=id=>S.posturas.find(p=>p.id===id);
+function nomeAve(a){ if(!a) return "?"; return a.anilha?("Anilha "+a.anilha):"Cria sem anilha"; }
+function tempos(especie){ return (S.tempos&&S.tempos[especie])||ESPECIES[especie]; }
+function posturaAtivaDoCasal(casalId){ return S.posturas.find(p=>p.casalId===casalId&&p.estado==="ativa"); }
+function ovosDaPostura(pid){ return S.ovos.filter(o=>o.posturaId===pid); }
+function localDoNinho(postura){ const c=casalPorId(postura.ninhoCasalId||postura.casalId); return c?c.local:"?"; }
+
+/* ---------- alertas ---------- */
+function calcularAlertas(){
+  const hoje=hojeISO(), out=[];
+  for(const p of S.posturas.filter(p=>p.estado==="ativa")){
+    const ovos=ovosDaPostura(p.id), casal=casalPorId(p.casalId);
+    const reservados=ovos.filter(o=>o.estado==="reservado");
+    if(reservados.length){
+      const ultimo=reservados.map(o=>o.data).sort().pop();
+      if(lotePronto(reservados.length,ultimo,hoje))
+        out.push({tipo:"lote",urgente:true,posturaId:p.id,
+          titulo:"Lote pronto para ama",
+          texto:(casal?casal.local:"")+" · pintassilgos · "+reservados.length+" ovo(s) no reservatório"});
+    }
+    const aChocar=ovos.filter(o=>o.estado==="ninho"||o.estado==="ama");
+    if(aChocar.length&&p.inicioIncubacao){
+      const prev=dataEclosao(p.inicioIncubacao,tempos(p.especie).incubacao);
+      const faltam=diffDias(hoje,prev);
+      if(faltam<=1&&faltam>=-3)
+        out.push({tipo:"eclosao",urgente:faltam<=0,posturaId:p.id,
+          titulo:faltam<0?"Eclosão atrasada":(faltam===0?"Eclosão prevista hoje":"Eclosão prevista amanhã"),
+          texto:localDoNinho(p)+" · "+ESPECIES[p.especie].nome.toLowerCase()+" · "+aChocar.length+" ovo(s) · prevista "+fmtData(prev)});
+      if(faltam<-3)
+        out.push({tipo:"parada",urgente:true,posturaId:p.id,titulo:"Postura parada — verificar",
+          texto:localDoNinho(p)+" · "+ESPECIES[p.especie].nome.toLowerCase()+" · já passaram "+(-faltam)+" dias da eclosão prevista"});
+    }
+  }
+  for(const a of S.aves.filter(a=>a.estado==="cria")){
+    const idade=idadeDias(a.nascimento,hoje); if(idade===null) continue;
+    const t=tempos(a.especie);
+    if(!a.anilha&&idade>=t.anilhar)
+      out.push({tipo:"anilhar",urgente:idade>t.anilhar+1,aveId:a.id,titulo:"Anilhar cria",
+        texto:(a.local||"")+" · "+ESPECIES[a.especie].nome.toLowerCase()+" com "+idade+" dias"});
+    if(!a.separada&&idade>=t.desmame)
+      out.push({tipo:"desmame",urgente:false,aveId:a.id,titulo:"Verificar desmame",
+        texto:(a.local||"")+" · "+nomeAve(a)+" · "+idade+" dias · já come sozinha?"});
+  }
+  return out;
+}
+
+/* ---------- desenho dos ecrãs ---------- */
+function desenhar(){
+  $("#btn-apagar-exemplo").hidden=!S.exemplo;
+  $("#cabecalho-sub").textContent="Gaiolas 1–23 + viveiro"+(S.exemplo?" · dados de exemplo":"");
+  desenharInicio(); desenharAves(); desenharCasais(); desenharPosturas(); desenharTempos();
+}
+function desenharInicio(){
+  const ativas=S.aves.filter(a=>a.estado==="ativa"||a.estado==="cria").length;
+  const casais=S.casais.filter(c=>c.ativo).length;
+  const posturas=S.posturas.filter(p=>p.estado==="ativa").length;
+  $("#contadores").innerHTML="<div><b>"+ativas+"</b><span>aves</span></div><div><b>"+casais+
+    "</b><span>casais ativos</span></div><div><b>"+posturas+"</b><span>posturas ativas</span></div>";
+  const alertas=calcularAlertas();
+  if(!alertas.length){
+    $("#alertas").innerHTML='<div class="cartao"><div class="titulo">Nada urgente hoje</div>'+
+      '<div class="sub">'+(S.aves.length?"Sem lotes prontos, eclosões, anilhamentos ou desmames para hoje.":
+      "Começa por registar as tuas aves no separador Aves, ou carrega os dados de exemplo em baixo para veres como funciona.")+"</div></div>";
+    return;
+  }
+  $("#alertas").innerHTML=alertas.map((a,i)=>{
+    let botao="";
+    if(a.tipo==="lote") botao='<button class="btn" data-acao="trocar" data-id="'+a.posturaId+'">Escolher ama e trocar ovos</button>';
+    if(a.tipo==="anilhar") botao='<button class="btn" data-acao="anilhar" data-id="'+a.aveId+'">Registar anilha</button>';
+    if(a.tipo==="desmame") botao='<button class="btn sec" data-acao="separar" data-id="'+a.aveId+'">Separar / desmamar</button>';
+    if(a.tipo==="eclosao"||a.tipo==="parada") botao='<button class="btn sec" data-acao="ver-postura" data-id="'+a.posturaId+'">Ver postura</button>';
+    return '<div class="cartao '+(a.urgente?"urgente":"aviso")+'"><div class="linha"><div class="titulo">'+
+      esc(a.titulo)+'</div><span class="etiqueta '+(a.urgente?"vermelha":"clara")+'">'+
+      (a.urgente?"agora":"hoje")+'</span></div><div class="sub">'+esc(a.texto)+"</div>"+botao+"</div>";
+  }).join("");
+}
+let filtroEspecie="";
+function desenharAves(){
+  const q=($("#pesquisa-ave").value||"").toLowerCase();
+  const lista=S.aves.filter(a=>(!filtroEspecie||a.especie===filtroEspecie)&&
+    (!q||(a.anilha||"").toLowerCase().includes(q)));
+  if(!lista.length){ $("#lista-aves").innerHTML='<div class="vazio">Sem aves para mostrar.</div>'; return; }
+  $("#lista-aves").innerHTML=lista.map(a=>{
+    const casais=S.casais.filter(c=>c.ativo&&(c.machoId===a.id||c.femeaId===a.id));
+    const pai=avePorId(a.paiId), mae=avePorId(a.maeId), ama=avePorId(a.amaId);
+    let extra="";
+    if(a.sexo==="macho"&&casais.length) extra="Cobre "+casais.length+" fêmea(s): "+casais.map(c=>c.local).join(", ");
+    if(casais.length&&a.sexo!=="macho") extra="Casal na "+casais[0].local;
+    const familia=[pai?"Pai "+nomeAve(pai):"",mae?"Mãe "+nomeAve(mae):"",ama?"Ama "+nomeAve(ama):""].filter(Boolean).join(" · ");
+    return '<div class="cartao"><div class="linha"><div><div class="titulo">'+esc(nomeAve(a))+'</div>'+
+      '<div class="sub">'+ESPECIES[a.especie].nome+" · "+({macho:"macho",femea:"fêmea",por_confirmar:"sexo por confirmar"}[a.sexo])+
+      (a.mutacao?" · "+esc(a.mutacao):"")+(a.local?" · "+esc(a.local):"")+
+      (a.nascimento?" · nasceu "+fmtData(a.nascimento):"")+"</div>"+
+      (extra?'<div class="sub">'+esc(extra)+"</div>":"")+
+      (familia?'<div class="sub">'+esc(familia)+"</div>":"")+
+      (a.notas?'<div class="sub">'+esc(a.notas)+"</div>":"")+'</div>'+
+      '<span class="etiqueta clara">'+esc(a.estado)+"</span></div>"+
+      (!a.anilha&&a.estado==="cria"?'<button class="btn pequeno" data-acao="anilhar" data-id="'+a.id+'">Anilhar</button>':"")+
+      (a.estado==="cria"&&!a.separada?'<button class="btn pequeno sec" data-acao="separar" data-id="'+a.id+'">Separar</button>':"")+
+      '<button class="btn pequeno sec" data-acao="editar-ave" data-id="'+a.id+'">Editar</button></div>';
+  }).join("");
+}
+function resumoPostura(p){
+  const ovos=ovosDaPostura(p.id);
+  const conta=e=>ovos.filter(o=>o.estado===e).length;
+  const partes=[];
+  if(conta("reservado")) partes.push(conta("reservado")+" no reservatório (+ plástico no ninho)");
+  if(conta("ninho")) partes.push(conta("ninho")+" no ninho");
+  if(conta("ama")) partes.push(conta("ama")+" com a ama");
+  if(conta("eclodido")) partes.push(conta("eclodido")+" eclodido(s)");
+  if(conta("descartado")) partes.push(conta("descartado")+" descartado(s)");
+  if(conta("infertil")) partes.push(conta("infertil")+" infértil(eis)");
+  if(conta("partido")) partes.push(conta("partido")+" partido(s)");
+  let txt=partes.join(" · ")||"sem ovos";
+  if(p.inicioIncubacao&&(conta("ninho")||conta("ama"))){
+    const prev=dataEclosao(p.inicioIncubacao,tempos(p.especie).incubacao);
+    txt+=" · eclosão prevista "+fmtData(prev);
+  }
+  return txt;
+}
+function desenharCasais(){
+  const ativos=S.casais.filter(c=>c.ativo);
+  if(!ativos.length){ $("#lista-casais").innerHTML='<div class="vazio">Ainda não há casais.<br>Regista aves e forma o primeiro casal.</div>'; return; }
+  $("#lista-casais").innerHTML=ativos.map(c=>{
+    const m=avePorId(c.machoId), f=avePorId(c.femeaId);
+    const especie=f?f.especie:(m?m.especie:"canario");
+    const p=posturaAtivaDoCasal(c.id);
+    const aChocar=S.posturas.find(x=>x.estado==="ativa"&&x.ninhoCasalId===c.id&&x.casalId!==c.id);
+    return '<div class="cartao"><div class="linha"><div class="titulo">'+esc(c.local)+" · "+
+      ESPECIES[especie].nome+'s</div>'+(p&&p.finalidade==="ama"?'<span class="etiqueta clara">disponível p/ ama</span>':"")+
+      (p&&p.finalidade==="criacao"&&especie==="canario"?'<span class="etiqueta clara">para criar</span>':"")+"</div>"+
+      '<div class="sub">Macho '+esc(nomeAve(m))+" × Fêmea "+esc(nomeAve(f))+
+      " · macho "+(c.machoPresente?"presente":"ausente")+(c.machoDesde?" desde "+fmtData(c.machoDesde):"")+"</div>"+
+      (p?'<div class="sub">Postura: '+esc(resumoPostura(p))+"</div>":'<div class="sub">Sem postura ativa</div>')+
+      (aChocar?'<div class="sub">Ama: a chocar '+ESPECIES[aChocar.especie].nome.toLowerCase()+
+        "s da "+esc((casalPorId(aChocar.casalId)||{}).local||"")+" · "+esc(resumoPostura(aChocar))+"</div>":"")+
+      '<button class="btn pequeno" data-acao="ovo" data-id="'+c.id+'">+ Ovo de hoje</button>'+
+      '<button class="btn pequeno sec" data-acao="presenca" data-id="'+c.id+'">'+(c.machoPresente?"Macho saiu":"Macho entrou")+"</button>"+
+      '<button class="btn pequeno perigo" data-acao="terminar-casal" data-id="'+c.id+'">Terminar casal</button></div>';
+  }).join("");
+}
+function desenharPosturas(){
+  const lista=[...S.posturas].sort((a,b)=>(a.estado==="ativa"?0:1)-(b.estado==="ativa"?0:1)||
+    String(b.inicio).localeCompare(String(a.inicio)));
+  if(!lista.length){ $("#lista-posturas").innerHTML='<div class="vazio">Ainda não há posturas.<br>Regista um ovo num casal para começar.</div>'; return; }
+  $("#lista-posturas").innerHTML=lista.map(p=>{
+    const casal=casalPorId(p.casalId), ninho=casalPorId(p.ninhoCasalId||p.casalId);
+    const ovos=ovosDaPostura(p.id);
+    const reservados=ovos.filter(o=>o.estado==="reservado").length;
+    let barra="";
+    if(p.inicioIncubacao&&p.estado==="ativa"){
+      const dias=diffDias(p.inicioIncubacao,hojeISO()), total=tempos(p.especie).incubacao;
+      const pct=Math.max(0,Math.min(100,Math.round(dias/total*100)));
+      barra='<div class="barra"><i style="width:'+pct+'%"></i></div><div class="sub">Incubação dia '+
+        Math.max(0,dias)+" de "+total+"</div>";
+    }
+    const botoesOvos=ovos.map(o=>{
+      let b="";
+      if(o.estado==="ninho"||o.estado==="ama"){
+        b='<button class="btn pequeno" data-acao="eclodir" data-id="'+o.id+'">Eclodiu</button>'+
+          '<button class="btn pequeno sec" data-acao="ovo-estado" data-id="'+o.id+'" data-estado="infertil">Infértil</button>'+
+          '<button class="btn pequeno sec" data-acao="ovo-estado" data-id="'+o.id+'" data-estado="partido">Partido</button>';
+      }
+      return '<div class="sub">Ovo de '+fmtData(o.data)+" · "+esc(o.estado)+b+"</div>";
+    }).join("");
+    return '<div class="cartao" id="postura-'+p.id+'"><div class="linha"><div class="titulo">'+
+      esc(casal?casal.local:"?")+(ninho&&ninho.id!==p.casalId?" → ama "+esc(ninho.local):"")+
+      " · "+ESPECIES[p.especie].nome.toLowerCase()+'s</div><span class="etiqueta clara">'+esc(p.estado)+"</span></div>"+
+      '<div class="sub">'+esc(resumoPostura(p))+
+      (p.finalidade?" · finalidade: "+(p.finalidade==="ama"?"disponível para ama":"criação própria"):"")+"</div>"+
+      barra+botoesOvos+
+      (reservados?'<button class="btn" data-acao="trocar" data-id="'+p.id+'">Trocar lote para ama</button>':"")+
+      (p.estado==="ativa"?'<button class="btn pequeno sec" data-acao="fechar-postura" data-id="'+p.id+'">Fechar postura</button>':"")+
+      "</div>";
+  }).join("");
+}
+function desenharTempos(){
+  $("#tempos").innerHTML=Object.keys(ESPECIES).map(k=>{
+    const t=tempos(k);
+    return '<div class="sub" style="font-weight:700;color:var(--texto)">'+ESPECIES[k].nome+"</div>"+
+    '<div class="grelha"><div><label>Incubação</label><input type="number" min="1" id="t-'+k+'-incubacao" value="'+t.incubacao+'"></div>'+
+    '<div><label>Anilhar (idade)</label><input type="number" min="1" id="t-'+k+'-anilhar" value="'+t.anilhar+'"></div>'+
+    '<div><label>Verificar desmame</label><input type="number" min="1" id="t-'+k+'-desmame" value="'+t.desmame+'"></div></div>';
+  }).join("");
+}
+
+/* ---------- modal / formulários ---------- */
+function abrirModal(html){ $("#folha").innerHTML=html; $("#modal").classList.add("aberto"); }
+function fecharModal(){ $("#modal").classList.remove("aberto"); }
+$("#modal").addEventListener("click",e=>{ if(e.target.id==="modal") fecharModal(); });
+function opcoesLocais(sel){ return '<option value="">Sem local</option>'+LOCAIS.map(l=>
+  '<option '+(l===sel?"selected":"")+">"+l+"</option>").join(""); }
+function opcoesAves(sexo,sel){
+  return S.aves.filter(a=>a.sexo===sexo&&a.estado!=="morta"&&a.estado!=="vendida")
+    .map(a=>'<option value="'+a.id+'" '+(a.id===sel?"selected":"")+">"+esc(nomeAve(a))+
+      " · "+ESPECIES[a.especie].nome.toLowerCase()+(a.local?" · "+esc(a.local):"")+"</option>").join("");
+}
+function formAve(a){
+  a=a||{anilha:"",especie:"pintassilgo",sexo:"femea",mutacao:"",nascimento:"",local:"",estado:"ativa",notas:""};
+  abrirModal("<h3>"+(a.id?"Editar ave":"Registar ave")+"</h3>"+
+  '<label>Anilha</label><input id="f-anilha" value="'+esc(a.anilha)+'" placeholder="Ex.: PT 2026 001">'+
+  '<div class="grelha"><div><label>Espécie</label><select id="f-especie">'+
+    Object.keys(ESPECIES).map(k=>'<option value="'+k+'" '+(k===a.especie?"selected":"")+">"+ESPECIES[k].nome+"</option>").join("")+
+  '</select></div><div><label>Sexo</label><select id="f-sexo">'+
+    [["macho","Macho"],["femea","Fêmea"],["por_confirmar","Por confirmar"]].map(x=>
+      '<option value="'+x[0]+'" '+(x[0]===a.sexo?"selected":"")+">"+x[1]+"</option>").join("")+
+  '</select></div></div><label>Mutação / cor</label><input id="f-mutacao" value="'+esc(a.mutacao)+'">'+
+  '<div class="grelha"><div><label>Nascimento</label><input type="date" id="f-nascimento" value="'+esc(a.nascimento||"")+'"></div>'+
+  '<div><label>Local</label><select id="f-local">'+opcoesLocais(a.local)+"</select></div></div>"+
+  '<label>Estado</label><select id="f-estado">'+["ativa","cria","vendida","morta","desaparecida"].map(e=>
+    '<option '+(e===a.estado?"selected":"")+">"+e+"</option>").join("")+"</select>"+
+  '<label>Notas</label><textarea id="f-notas" rows="2">'+esc(a.notas||"")+"</textarea>"+
+  '<button class="btn" id="f-guardar">Guardar</button><button class="btn sec" id="f-cancelar">Cancelar</button>');
+  $("#f-cancelar").onclick=fecharModal;
+  $("#f-guardar").onclick=()=>{
+    const anilha=$("#f-anilha").value.trim();
+    if(anilha&&S.aves.some(x=>x.id!==a.id&&x.anilha===anilha&&x.estado!=="morta"&&x.estado!=="vendida")){
+      alert("Já existe uma ave ativa com a anilha "+anilha+"."); return; }
+    const dados={anilha,especie:$("#f-especie").value,sexo:$("#f-sexo").value,
+      mutacao:$("#f-mutacao").value.trim(),nascimento:$("#f-nascimento").value,
+      local:$("#f-local").value,estado:$("#f-estado").value,notas:$("#f-notas").value.trim()};
+    if(a.id) Object.assign(a,dados); else S.aves.push(Object.assign({id:id()},dados));
+    guardar(); fecharModal(); desenhar();
+  };
+}
+function formCasal(){
+  if(!opcoesAves("macho")||!opcoesAves("femea")){
+    alert("Precisas de pelo menos um macho e uma fêmea registados."); return; }
+  abrirModal("<h3>Formar casal</h3>"+
+  '<label>Macho (pode cobrir várias fêmeas)</label><select id="f-macho">'+opcoesAves("macho")+"</select>"+
+  '<label>Fêmea (um só casal de cada vez)</label><select id="f-femea">'+opcoesAves("femea")+"</select>"+
+  '<label>Local</label><select id="f-local">'+LOCAIS.map(l=>"<option>"+l+"</option>").join("")+"</select>"+
+  '<button class="btn" id="f-guardar">Formar casal</button><button class="btn sec" id="f-cancelar">Cancelar</button>');
+  $("#f-cancelar").onclick=fecharModal;
+  $("#f-guardar").onclick=()=>{
+    const machoId=$("#f-macho").value, femeaId=$("#f-femea").value, local=$("#f-local").value;
+    const anterior=S.casais.find(c=>c.ativo&&c.femeaId===femeaId);
+    if(anterior){
+      if(!confirm("Esta fêmea já está num casal ativo na "+anterior.local+". Terminar esse casal e formar o novo?")) return;
+      anterior.ativo=false; anterior.fim=hojeISO();
+    }
+    const ocupado=S.casais.find(c=>c.ativo&&c.local===local);
+    if(ocupado&&!confirm("A "+local+" já tem um casal ativo. Terminar esse casal e pôr este no lugar?")) return;
+    if(ocupado){ ocupado.ativo=false; ocupado.fim=hojeISO(); }
+    S.casais.push({id:id(),machoId,femeaId,local,inicio:hojeISO(),fim:null,ativo:true,
+      machoPresente:true,machoDesde:hojeISO()});
+    const f=avePorId(femeaId); if(f) f.local=local;
+    guardar(); fecharModal(); desenhar();
+  };
+}
+function registarOvo(casalId){
+  const casal=casalPorId(casalId); if(!casal) return;
+  const femea=avePorId(casal.femeaId), especie=femea?femea.especie:"canario";
+  let p=posturaAtivaDoCasal(casalId);
+  const criar=(finalidade)=>{
+    p={id:id(),casalId,ninhoCasalId:casalId,especie,finalidade:finalidade||null,
+       inicio:hojeISO(),inicioIncubacao:null,estado:"ativa"};
+    S.posturas.push(p); return p;
+  };
+  const juntar=()=>{
+    const estado=especie==="pintassilgo"?"reservado":"ninho";
+    S.ovos.push({id:id(),posturaId:p.id,data:hojeISO(),estado});
+    if(estado==="ninho"&&!p.inicioIncubacao) p.inicioIncubacao=hojeISO();
+    guardar(); fecharModal(); desenhar();
+  };
+  if(!p&&especie==="canario"){
+    abrirModal("<h3>Nova postura de canária</h3><div class='sub'>Esta postura é para criar canários ou fica disponível para ama de pintassilgos?</div>"+
+    '<button class="btn" id="f-criacao">Criação própria (novos reprodutores)</button>'+
+    '<button class="btn sec" id="f-ama">Disponível para ama</button>'+
+    '<button class="btn perigo" id="f-cancelar">Cancelar</button>');
+    $("#f-criacao").onclick=()=>{ criar("criacao"); juntar(); };
+    $("#f-ama").onclick=()=>{ criar("ama"); juntar(); };
+    $("#f-cancelar").onclick=fecharModal;
+    return;
+  }
+  if(!p) criar(null);
+  juntar();
+}
+function amasDisponiveis(postura){
+  const reservados=ovosDaPostura(postura.id).filter(o=>o.estado==="reservado");
+  const ultimo=reservados.map(o=>o.data).sort().pop();
+  return S.posturas.filter(p=>p.estado==="ativa"&&p.especie==="canario"&&p.finalidade==="ama"&&
+      ovosDaPostura(p.id).some(o=>o.estado==="ninho"))
+    .map(p=>{
+      const ovos=ovosDaPostura(p.id).filter(o=>o.estado==="ninho");
+      const primeiro=ovos.map(o=>o.data).sort()[0];
+      return {postura:p,casal:casalPorId(p.casalId),ovos:ovos.length,
+        diferenca:ultimo&&primeiro?Math.abs(diffDias(primeiro,ultimo)):99};
+    }).sort((a,b)=>a.diferenca-b.diferenca);
+}
+function trocarParaAma(posturaId){
+  const p=posturaPorId(posturaId); if(!p) return;
+  const amas=amasDisponiveis(p);
+  if(!amas.length){
+    alert("Não há canárias disponíveis para ama. Marca uma postura de canária como “disponível para ama” ao registar o primeiro ovo dela.");
+    return; }
+  abrirModal("<h3>Escolher ama</h3><div class='sub'>Ordenadas pela sincronia com o lote. Ao trocar, os ovos da canária ficam registados como descartados e a incubação dos pintassilgos conta a partir de hoje.</div>"+
+    amas.map((a,i)=>'<button class="btn '+(i?"sec":"")+'" data-ama="'+a.postura.id+'">'+
+      esc(a.casal?a.casal.local:"?")+" · "+a.ovos+" ovo(s) dela · diferença "+a.diferenca+" dia(s)</button>").join("")+
+    '<button class="btn perigo" id="f-cancelar">Cancelar</button>');
+  $("#f-cancelar").onclick=fecharModal;
+  document.querySelectorAll("[data-ama]").forEach(b=>b.onclick=()=>{
+    const amaPostura=posturaPorId(b.dataset.ama);
+    ovosDaPostura(amaPostura.id).filter(o=>o.estado==="ninho").forEach(o=>o.estado="descartado");
+    amaPostura.estado="ama"; amaPostura.fim=hojeISO();
+    ovosDaPostura(p.id).filter(o=>o.estado==="reservado").forEach(o=>o.estado="ama");
+    p.ninhoCasalId=amaPostura.casalId; p.inicioIncubacao=hojeISO();
+    guardar(); fecharModal(); desenhar();
+  });
+}
+function eclodir(ovoId){
+  const ovo=S.ovos.find(o=>o.id===ovoId); if(!ovo) return;
+  const p=posturaPorId(ovo.posturaId), casal=casalPorId(p.casalId), ninho=casalPorId(p.ninhoCasalId||p.casalId);
+  ovo.estado="eclodido"; ovo.eclosao=hojeISO();
+  const cria={id:id(),anilha:"",especie:p.especie,sexo:"por_confirmar",mutacao:"",
+    nascimento:hojeISO(),local:ninho?ninho.local:"",estado:"cria",notas:"",
+    paiId:casal?casal.machoId:null,maeId:casal?casal.femeaId:null,
+    amaId:(ninho&&ninho.id!==p.casalId)?ninho.femeaId:null,separada:false};
+  S.aves.push(cria); ovo.criaId=cria.id;
+  guardar(); desenhar();
+  alert("Cria registada na "+cria.local+". Anilha por volta dos "+tempos(p.especie).anilhar+" dias.");
+}
+function anilhar(aveId){
+  const a=avePorId(aveId); if(!a) return;
+  abrirModal("<h3>Anilhar cria</h3><div class='sub'>"+ESPECIES[a.especie].nome+" · nasceu "+fmtData(a.nascimento)+
+    " · "+idadeDias(a.nascimento,hojeISO())+" dias</div>"+
+    '<label>Número da anilha</label><input id="f-anilha" placeholder="Ex.: PT 2026 001">'+
+    '<label>Sexo (se já souberes)</label><select id="f-sexo">'+
+    [["por_confirmar","Por confirmar"],["macho","Macho"],["femea","Fêmea"]].map(x=>
+      '<option value="'+x[0]+'" '+(x[0]===a.sexo?"selected":"")+">"+x[1]+"</option>").join("")+"</select>"+
+    '<button class="btn" id="f-guardar">Guardar anilha</button><button class="btn sec" id="f-cancelar">Cancelar</button>');
+  $("#f-cancelar").onclick=fecharModal;
+  $("#f-guardar").onclick=()=>{
+    const anilha=$("#f-anilha").value.trim();
+    if(!anilha){ alert("Escreve o número da anilha."); return; }
+    if(S.aves.some(x=>x.id!==a.id&&x.anilha===anilha&&x.estado!=="morta"&&x.estado!=="vendida")){
+      alert("Já existe uma ave ativa com essa anilha."); return; }
+    a.anilha=anilha; a.sexo=$("#f-sexo").value;
+    guardar(); fecharModal(); desenhar();
+  };
+}
+function separar(aveId){
+  const a=avePorId(aveId); if(!a) return;
+  if(!confirm("Separar "+nomeAve(a)+" dos pais/ama? Fica registado como desmamada hoje.")) return;
+  a.separada=true; a.dataSeparacao=hojeISO(); a.estado="ativa";
+  guardar(); desenhar();
+}
+
+/* ---------- ações ---------- */
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-acao]"); if(!b) return;
+  const acao=b.dataset.acao, alvo=b.dataset.id;
+  if(acao==="ovo") registarOvo(alvo);
+  if(acao==="trocar") trocarParaAma(alvo);
+  if(acao==="eclodir") eclodir(alvo);
+  if(acao==="anilhar") anilhar(alvo);
+  if(acao==="separar") separar(alvo);
+  if(acao==="editar-ave") formAve(avePorId(alvo));
+  if(acao==="ovo-estado"){ const o=S.ovos.find(x=>x.id===alvo); if(o){ o.estado=b.dataset.estado; guardar(); desenhar(); } }
+  if(acao==="presenca"){ const c=casalPorId(alvo); if(c){ c.machoPresente=!c.machoPresente; c.machoDesde=hojeISO(); guardar(); desenhar(); } }
+  if(acao==="terminar-casal"){ const c=casalPorId(alvo);
+    if(c&&confirm("Terminar o casal da "+c.local+"? O histórico fica guardado.")){ c.ativo=false; c.fim=hojeISO(); guardar(); desenhar(); } }
+  if(acao==="fechar-postura"){ const p=posturaPorId(alvo);
+    if(p&&confirm("Fechar esta postura?")){ p.estado="fechada"; p.fim=hojeISO(); guardar(); desenhar(); } }
+  if(acao==="ver-postura"){ mostrarEcra("posturas");
+    const el=document.getElementById("postura-"+alvo); if(el) el.scrollIntoView({behavior:"smooth"}); }
+});
+function mostrarEcra(nome){
+  document.querySelectorAll("section.ecra").forEach(s=>s.classList.toggle("ativo",s.id==="ecra-"+nome));
+  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("ativo",b.dataset.ecra===nome));
+  window.scrollTo(0,0);
+}
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>mostrarEcra(b.dataset.ecra));
+$("#btn-nova-ave").onclick=()=>formAve(null);
+$("#btn-novo-casal").onclick=formCasal;
+$("#pesquisa-ave").addEventListener("input",desenharAves);
+document.querySelectorAll("#filtro-especie button").forEach(b=>b.onclick=()=>{
+  filtroEspecie=b.dataset.f;
+  document.querySelectorAll("#filtro-especie button").forEach(x=>x.classList.toggle("ativo",x===b));
+  desenharAves();
+});
+$("#btn-guardar-tempos").onclick=()=>{
+  for(const k of Object.keys(ESPECIES)){
+    S.tempos[k]={incubacao:Math.max(1,Number($("#t-"+k+"-incubacao").value)||13),
+      anilhar:Math.max(1,Number($("#t-"+k+"-anilhar").value)||6),
+      desmame:Math.max(1,Number($("#t-"+k+"-desmame").value)||28)};
+  }
+  guardar(); desenhar(); alert("Tempos guardados.");
+};
+
+/* ---------- backup ---------- */
+$("#btn-exportar").onclick=()=>{
+  const blob=new Blob([JSON.stringify(S,null,2)],{type:"application/json"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download="aviario-backup-"+hojeISO()+".json";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  $("#estado-backup").textContent="Backup exportado a "+fmtData(hojeISO())+". Guarda o ficheiro fora do telemóvel.";
+};
+$("#btn-importar").onclick=()=>$("#ficheiro-importar").click();
+$("#ficheiro-importar").addEventListener("change",e=>{
+  const f=e.target.files[0]; if(!f) return;
+  const leitor=new FileReader();
+  leitor.onload=()=>{
+    try{
+      const o=JSON.parse(leitor.result);
+      if(!o||o.versao!==1||!Array.isArray(o.aves)||!Array.isArray(o.casais))
+        throw new Error("formato não reconhecido");
+      if(!confirm("Importar este backup substitui os dados atuais da app. Continuar?")) return;
+      S=Object.assign(estadoVazio(),o); guardar(); desenhar();
+      $("#estado-backup").textContent="Backup importado com sucesso.";
+    }catch(err){ alert("Não consegui importar: "+err.message); }
+  };
+  leitor.readAsText(f); e.target.value="";
+});
+
+/* ---------- dados de exemplo ---------- */
+function dadosExemplo(){
+  const hoje=hojeISO(), d=n=>somarDias(hoje,-n);
+  const mk=(anilha,especie,sexo,local,extra)=>Object.assign({id:id(),anilha,especie,sexo,
+    mutacao:"",nascimento:"",local,estado:"ativa",notas:""},extra||{});
+  const mP=mk("PT 2024 018","pintassilgo","macho","Gaiola 3",{mutacao:"major"});
+  const fP3=mk("PT 2024 025","pintassilgo","femea","Gaiola 3");
+  const fP5=mk("PT 2024 031","pintassilgo","femea","Gaiola 5");
+  const mC=mk("PT 2023 010","canario","macho","Gaiola 18");
+  const fAma=mk("PT 2023 042","canario","femea","Gaiola 18",{mutacao:"amarela"});
+  const mC16=mk("PT 2024 055","canario","macho","Gaiola 16");
+  const fC16=mk("PT 2024 060","canario","femea","Gaiola 16");
+  const mT=mk("PT 2024 007","tentilhao","macho","Viveiro");
+  const fT=mk("PT 2024 009","tentilhao","femea","Viveiro");
+  const cria=mk("","canario","por_confirmar","Gaiola 14",
+    {estado:"cria",nascimento:d(6),paiId:mC16.id,maeId:fC16.id});
+  S.aves=[mP,fP3,fP5,mC,fAma,mC16,fC16,mT,fT,cria];
+  const casal=(macho,femea,local)=>({id:id(),machoId:macho.id,femeaId:femea.id,local,
+    inicio:d(30),fim:null,ativo:true,machoPresente:true,machoDesde:d(2)});
+  const c3=casal(mP,fP3,"Gaiola 3"), c5=casal(mP,fP5,"Gaiola 5"),
+        c18=casal(mC,fAma,"Gaiola 18"), c16=casal(mC16,fC16,"Gaiola 16"),
+        cV=casal(mT,fT,"Viveiro");
+  S.casais=[c3,c5,c18,c16,cV];
+  const postura=(c,especie,finalidade,inicio,incubacao,ninho)=>({id:id(),casalId:c.id,
+    ninhoCasalId:ninho?ninho.id:c.id,especie,finalidade,inicio,inicioIncubacao:incubacao,estado:"ativa"});
+  const p3=postura(c3,"pintassilgo",null,d(3),null);
+  const p5=postura(c5,"pintassilgo",null,d(16),d(12),c18);
+  const pAma=postura(c18,"canario","ama",d(16),d(16)); pAma.estado="ama";
+  const p16=postura(c16,"canario","criacao",d(5),d(5));
+  const pV=postura(cV,"tentilhao",null,d(4),d(4));
+  S.posturas=[p3,p5,pAma,p16,pV];
+  const ovo=(p,data,estado)=>({id:id(),posturaId:p.id,data,estado});
+  S.ovos=[
+    ovo(p3,d(3),"reservado"),ovo(p3,d(2),"reservado"),ovo(p3,d(1),"reservado"),ovo(p3,hoje,"reservado"),
+    ovo(p5,d(16),"ama"),ovo(p5,d(15),"ama"),ovo(p5,d(14),"ama"),ovo(p5,d(13),"ama"),
+    ovo(pAma,d(16),"descartado"),ovo(pAma,d(15),"descartado"),ovo(pAma,d(14),"descartado"),
+    ovo(p16,d(5),"ninho"),ovo(p16,d(4),"ninho"),ovo(p16,d(3),"ninho"),
+    ovo(pV,d(4),"ninho"),ovo(pV,d(3),"ninho"),ovo(pV,d(2),"ninho")
+  ];
+  S.exemplo=true;
+}
+$("#btn-exemplo").onclick=()=>{
+  if(S.aves.length&&!confirm("Carregar o exemplo substitui os dados atuais. Continuar?")) return;
+  dadosExemplo(); guardar(); desenhar();
+};
+$("#btn-apagar-exemplo").onclick=()=>{
+  if(!confirm("Apagar os dados de exemplo e começar do zero?")) return;
+  S=estadoVazio(); guardar(); desenhar();
+};
+
+/* ---------- arranque ---------- */
+carregar(); desenhar();
+if("serviceWorker" in navigator && location.protocol.startsWith("http")){
+  navigator.serviceWorker.register("sw.js").catch(()=>{});
+}
+if(navigator.storage&&navigator.storage.persist){ navigator.storage.persist().catch(()=>{}); }
+</script>
+</body>
+</html>
