@@ -14,9 +14,11 @@
 :root{--azul:#00428C;--azul2:#003366;--fundo:#eef3f9;--cartao:#fff;--texto:#16222e;--cinza:#5d6d7d;--linha:#d7e1ec;--ok:#177245;--aviso:#b3261e;--ambar:#9a6700}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;font-family:-apple-system,system-ui,"Segoe UI",sans-serif;background:var(--fundo);color:var(--texto);padding-bottom:calc(76px + env(safe-area-inset-bottom))}
-header{background:var(--azul);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 18px 14px;position:sticky;top:0;z-index:5}
+header{background:var(--azul);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 18px 14px;position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:12px}
 header h1{margin:0;font-size:22px}
 header p{margin:3px 0 0;font-size:13px;opacity:.88}
+#btn-opcoes{flex:none;border:2px solid rgba(255,255,255,.65);background:rgba(255,255,255,.14);color:#fff;border-radius:13px;padding:11px 16px;font-size:16px;font-weight:700;min-height:52px;min-width:52px}
+#btn-opcoes:active{background:rgba(255,255,255,.3)}
 main{max-width:640px;margin:0 auto;padding:14px}
 section.ecra{display:none}section.ecra.ativo{display:block}
 h2{font-size:19px;margin:6px 2px 12px}
@@ -60,27 +62,39 @@ small.nota{color:var(--cinza);line-height:1.5;display:block;margin-top:8px}
 </style>
 </head>
 <body>
-<header><h1>Aviário do Ricardo</h1><p id="cabecalho-sub">Gaiolas 1–23 + viveiro</p></header>
+<header>
+  <div><h1>Aviário do Ricardo</h1><p id="cabecalho-sub">Gaiolas 1–23 + viveiro</p></div>
+  <button id="btn-opcoes" aria-label="Abrir opções">⚙ Opções</button>
+</header>
 <main>
 <section class="ecra ativo" id="ecra-inicio">
   <h2>Hoje</h2>
   <div class="contadores" id="contadores"></div>
   <div id="alertas"></div>
+</section>
+
+<section class="ecra" id="ecra-opcoes">
+  <h2>Opções</h2>
+  <button class="btn sec" id="btn-voltar-inicio" style="margin:0 0 12px">← Voltar ao Início</button>
   <div class="cartao">
-    <div class="titulo">Dados e backup</div>
+    <div class="titulo">Configurações — tempos por espécie (dias)</div>
+    <div class="sub">Dias de incubação até à eclosão, idade para anilhar e idade para verificar o desmame. Valores de partida aprovados; podes afinar depois da primeira época.</div>
+    <div id="tempos"></div>
+    <button class="btn sec" id="btn-guardar-tempos">Guardar tempos</button>
+  </div>
+  <div class="cartao">
+    <div class="titulo">Exportar e importar</div>
     <div class="sub">Os dados vivem neste telemóvel. Exporta um backup com regularidade e guarda-o fora da app.</div>
     <button class="btn" id="btn-exportar">Exportar backup (JSON)</button>
     <button class="btn sec" id="btn-importar">Importar backup</button>
     <input type="file" id="ficheiro-importar" accept="application/json,.json" hidden>
-    <button class="btn sec" id="btn-exemplo">Carregar dados de exemplo</button>
-    <button class="btn perigo" id="btn-apagar-exemplo" hidden>Apagar dados de exemplo</button>
     <small class="nota" id="estado-backup"></small>
   </div>
   <div class="cartao">
-    <div class="titulo">Tempos por espécie (dias)</div>
-    <div class="sub">Valores de partida aprovados. Podes afinar depois da primeira época.</div>
-    <div id="tempos"></div>
-    <button class="btn sec" id="btn-guardar-tempos">Guardar tempos</button>
+    <div class="titulo">Dados de exemplo</div>
+    <div class="sub">Para experimentares a app sem tocares nos teus dados reais.</div>
+    <button class="btn sec" id="btn-exemplo">Carregar dados de exemplo</button>
+    <button class="btn perigo" id="btn-apagar-exemplo" hidden>Apagar dados de exemplo</button>
   </div>
 </section>
 
@@ -219,7 +233,7 @@ function desenharInicio(){
   if(!alertas.length){
     $("#alertas").innerHTML='<div class="cartao"><div class="titulo">Nada urgente hoje</div>'+
       '<div class="sub">'+(S.aves.length?"Sem lotes prontos, eclosões, anilhamentos ou desmames para hoje.":
-      "Começa por registar as tuas aves no separador Aves, ou carrega os dados de exemplo em baixo para veres como funciona.")+"</div></div>";
+      "Começa por registar as tuas aves no separador Aves, ou carrega os dados de exemplo em ⚙ Opções para veres como funciona.")+"</div></div>";
     return;
   }
   $("#alertas").innerHTML=alertas.map((a,i)=>{
@@ -530,6 +544,8 @@ function mostrarEcra(nome){
   window.scrollTo(0,0);
 }
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>mostrarEcra(b.dataset.ecra));
+$("#btn-opcoes").onclick=()=>mostrarEcra("opcoes");
+$("#btn-voltar-inicio").onclick=()=>mostrarEcra("inicio");
 $("#btn-nova-ave").onclick=()=>formAve(null);
 $("#btn-novo-casal").onclick=formCasal;
 $("#pesquisa-ave").addEventListener("input",desenharAves);
