@@ -54,10 +54,14 @@ label{font-size:13px;font-weight:700;color:var(--cinza)}
 .folha{background:#fff;max-width:600px;margin:22px auto;border-radius:20px;padding:20px 18px calc(20px + env(safe-area-inset-bottom))}
 .folha h3{margin:0 0 14px;font-size:19px}
 .grelha{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.contadores{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:12px}
-.contadores div{background:#fff;border:1px solid var(--linha);border-radius:14px;padding:11px;text-align:center}
-.contadores b{font-size:21px;color:var(--azul);display:block}
-.contadores span{font-size:11px;color:var(--cinza)}
+.contadores{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;margin-bottom:12px}
+.contadores button{background:#fff;border:1px solid var(--linha);border-radius:14px;padding:14px 11px;text-align:center;min-height:76px;position:relative}
+.contadores button:active{background:#e3edf8}
+.contadores b{font-size:24px;color:var(--azul);display:block}
+.contadores span{font-size:13px;color:var(--cinza);font-weight:700}
+.contadores button::after{content:"›";position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:24px;color:var(--azul);font-weight:700}
+button.cartao{display:block;width:100%;text-align:left;font:inherit;color:var(--texto)}
+button.cartao:active{background:#e3edf8}
 small.nota{color:var(--cinza);line-height:1.5;display:block;margin-top:8px}
 </style>
 </head>
@@ -75,7 +79,7 @@ small.nota{color:var(--cinza);line-height:1.5;display:block;margin-top:8px}
 
 <section class="ecra" id="ecra-opcoes">
   <h2>Opções</h2>
-  <button class="btn sec" id="btn-voltar-inicio" style="margin:0 0 12px">← Voltar ao Início</button>
+  <button class="btn sec voltar-inicio" id="btn-voltar-inicio" style="margin:0 0 12px">← Voltar ao Início</button>
   <div class="cartao">
     <div class="titulo">Configurações — tempos por espécie (dias)</div>
     <div class="sub">Dias de incubação até à eclosão, idade para anilhar e idade para verificar o desmame. Valores de partida aprovados; podes afinar depois da primeira época.</div>
@@ -120,6 +124,18 @@ small.nota{color:var(--cinza);line-height:1.5;display:block;margin-top:8px}
 <section class="ecra" id="ecra-posturas">
   <h2>Posturas</h2>
   <div id="lista-posturas"></div>
+</section>
+
+<section class="ecra" id="ecra-gaiolas">
+  <h2>Gaiolas</h2>
+  <button class="btn sec voltar-inicio" id="btn-voltar-gaiolas" style="margin:0 0 12px">← Voltar ao Início</button>
+  <div id="lista-gaiolas"></div>
+</section>
+
+<section class="ecra" id="ecra-posturas-ativas">
+  <h2>Posturas ativas</h2>
+  <button class="btn sec voltar-inicio" id="btn-voltar-posturas-ativas" style="margin:0 0 12px">← Voltar ao Início</button>
+  <div id="lista-posturas-ativas"></div>
 </section>
 </main>
 
@@ -221,14 +237,18 @@ function calcularAlertas(){
 function desenhar(){
   $("#btn-apagar-exemplo").hidden=!S.exemplo;
   $("#cabecalho-sub").textContent="Gaiolas 1–23 + viveiro"+(S.exemplo?" · dados de exemplo":"");
-  desenharInicio(); desenharAves(); desenharCasais(); desenharPosturas(); desenharTempos();
+  desenharInicio(); desenharAves(); desenharCasais(); desenharPosturas(); desenharGaiolas(); desenharPosturasAtivas(); desenharTempos();
 }
 function desenharInicio(){
   const ativas=S.aves.filter(a=>a.estado==="ativa"||a.estado==="cria").length;
   const casais=S.casais.filter(c=>c.ativo).length;
   const posturas=S.posturas.filter(p=>p.estado==="ativa").length;
-  $("#contadores").innerHTML="<div><b>"+ativas+"</b><span>aves</span></div><div><b>"+casais+
-    "</b><span>casais ativos</span></div><div><b>"+posturas+"</b><span>posturas ativas</span></div>";
+  const ocupadas=new Set(S.casais.filter(c=>c.ativo).map(c=>c.local)).size;
+  $("#contadores").innerHTML=
+    '<button data-ir="aves" aria-label="Abrir aves existentes"><b>'+ativas+'</b><span>aves</span></button>'+
+    '<button data-ir="casais" aria-label="Abrir casais existentes"><b>'+casais+'</b><span>casais ativos</span></button>'+
+    '<button data-ir="gaiolas" aria-label="Abrir gaiolas"><b>'+ocupadas+"/"+LOCAIS.length+'</b><span>gaiolas ocupadas</span></button>'+
+    '<button data-ir="posturas-ativas" aria-label="Abrir gaiolas com postura ativa"><b>'+posturas+'</b><span>posturas ativas</span></button>';
   const alertas=calcularAlertas();
   if(!alertas.length){
     $("#alertas").innerHTML='<div class="cartao"><div class="titulo">Nada urgente hoje</div>'+
@@ -299,7 +319,7 @@ function desenharCasais(){
     const especie=f?f.especie:(m?m.especie:"canario");
     const p=posturaAtivaDoCasal(c.id);
     const aChocar=S.posturas.find(x=>x.estado==="ativa"&&x.ninhoCasalId===c.id&&x.casalId!==c.id);
-    return '<div class="cartao"><div class="linha"><div class="titulo">'+esc(c.local)+" · "+
+    return '<div class="cartao" id="casal-'+c.id+'"><div class="linha"><div class="titulo">'+esc(c.local)+" · "+
       ESPECIES[especie].nome+'s</div>'+(p&&p.finalidade==="ama"?'<span class="etiqueta clara">disponível p/ ama</span>':"")+
       (p&&p.finalidade==="criacao"&&especie==="canario"?'<span class="etiqueta clara">para criar</span>':"")+"</div>"+
       '<div class="sub">Macho '+esc(nomeAve(m))+" × Fêmea "+esc(nomeAve(f))+
@@ -345,6 +365,72 @@ function desenharPosturas(){
       (reservados?'<button class="btn" data-acao="trocar" data-id="'+p.id+'">Trocar lote para ama</button>':"")+
       (p.estado==="ativa"?'<button class="btn pequeno sec" data-acao="fechar-postura" data-id="'+p.id+'">Fechar postura</button>':"")+
       "</div>";
+  }).join("");
+}
+function proximaDataPostura(p){
+  const hoje=hojeISO(), ovos=ovosDaPostura(p.id);
+  const reservados=ovos.filter(o=>o.estado==="reservado");
+  if(reservados.length){
+    const ultimo=reservados.map(o=>o.data).sort().pop();
+    return lotePronto(reservados.length,ultimo,hoje)?"lote pronto para ama":
+      "lote pronto aos 4 ovos ou 2 dias sem postura";
+  }
+  if(p.inicioIncubacao&&ovos.some(o=>o.estado==="ninho"||o.estado==="ama")){
+    const prev=dataEclosao(p.inicioIncubacao,tempos(p.especie).incubacao);
+    const faltam=diffDias(hoje,prev);
+    return "eclosão "+(faltam===0?"hoje":faltam===1?"amanhã":faltam>1?"em "+faltam+" dias ("+fmtData(prev)+")":"atrasada ("+fmtData(prev)+")");
+  }
+  const crias=S.aves.filter(a=>a.estado==="cria"&&ovos.some(o=>o.criaId===a.id));
+  if(crias.length){
+    const t=tempos(p.especie); let melhor=null;
+    for(const a of crias){ const idade=idadeDias(a.nascimento,hoje); if(idade===null) continue;
+      if(!a.anilha) melhor=melhor||("anilhar "+(idade>=t.anilhar?"já ("+idade+" dias)":"aos "+t.anilhar+" dias"));
+      else if(!a.separada&&idade>=t.desmame) melhor=melhor||"verificar desmame"; }
+    if(melhor) return melhor;
+    return crias.length+" cria(s) no ninho";
+  }
+  return "sem próxima data";
+}
+function desenharGaiolas(){
+  $("#lista-gaiolas").innerHTML=LOCAIS.map(local=>{
+    const casal=S.casais.find(c=>c.ativo&&c.local===local);
+    if(!casal)
+      return '<div class="cartao"><div class="linha"><div class="titulo">'+esc(local)+
+        '</div><span class="etiqueta clara">livre</span></div><div class="sub">Sem casal</div></div>';
+    const m=avePorId(casal.machoId), f=avePorId(casal.femeaId);
+    const especie=f?f.especie:(m?m.especie:"canario");
+    const p=posturaAtivaDoCasal(casal.id);
+    const aChocar=S.posturas.find(x=>x.estado==="ativa"&&x.ninhoCasalId===casal.id&&x.casalId!==casal.id);
+    let estado="Sem postura ativa";
+    if(aChocar) estado="Ama: a chocar "+ESPECIES[aChocar.especie].nome.toLowerCase()+"s da "+
+      ((casalPorId(aChocar.casalId)||{}).local||"")+" · "+resumoPostura(aChocar)+" · "+proximaDataPostura(aChocar);
+    else if(p) estado="Postura: "+resumoPostura(p)+" · "+proximaDataPostura(p);
+    return '<button class="cartao" data-acao="ir-casal" data-id="'+casal.id+'" aria-label="Abrir casal da '+esc(local)+'">'+
+      '<div class="linha"><div class="titulo">'+esc(local)+" · "+ESPECIES[especie].nome+'s</div>'+
+      '<span class="etiqueta">ocupada ›</span></div>'+
+      '<div class="sub">Macho '+esc(nomeAve(m))+" × Fêmea "+esc(nomeAve(f))+"</div>"+
+      '<div class="sub">'+esc(estado)+"</div></button>";
+  }).join("");
+}
+function desenharPosturasAtivas(){
+  const lista=S.posturas.filter(p=>p.estado==="ativa")
+    .sort((a,b)=>localDoNinho(a).localeCompare(localDoNinho(b),"pt",{numeric:true}));
+  if(!lista.length){ $("#lista-posturas-ativas").innerHTML='<div class="vazio">Nenhuma gaiola com postura ativa.</div>'; return; }
+  $("#lista-posturas-ativas").innerHTML=lista.map(p=>{
+    const casal=casalPorId(p.casalId), ninho=casalPorId(p.ninhoCasalId||p.casalId);
+    const ovos=ovosDaPostura(p.id);
+    const n=e=>ovos.filter(o=>o.estado===e).length;
+    const crias=n("eclodido");
+    let condicao="no ninho";
+    if(n("reservado")) condicao="reservatório";
+    else if(n("ama")) condicao="com ama";
+    else if(crias&&!n("ninho")) condicao="com crias";
+    return '<button class="cartao" data-acao="ver-postura" data-id="'+p.id+'" aria-label="Abrir postura da '+esc(localDoNinho(p))+'">'+
+      '<div class="linha"><div class="titulo">'+esc(localDoNinho(p))+
+      (ninho&&ninho.id!==p.casalId?" (ama) · ovos da "+esc(casal?casal.local:"?"):"")+
+      " · "+ESPECIES[p.especie].nome.toLowerCase()+'s</div><span class="etiqueta">'+esc(condicao)+' ›</span></div>'+
+      '<div class="sub">'+esc(resumoPostura(p))+(crias?" · "+crias+" cria(s)":"")+"</div>"+
+      '<div class="sub">Próximo: '+esc(proximaDataPostura(p))+"</div></button>";
   }).join("");
 }
 function desenharTempos(){
@@ -521,6 +607,8 @@ function separar(aveId){
 
 /* ---------- ações ---------- */
 document.addEventListener("click",e=>{
+  const ir=e.target.closest("[data-ir]");
+  if(ir){ mostrarEcra(ir.dataset.ir); return; }
   const b=e.target.closest("[data-acao]"); if(!b) return;
   const acao=b.dataset.acao, alvo=b.dataset.id;
   if(acao==="ovo") registarOvo(alvo);
@@ -535,6 +623,8 @@ document.addEventListener("click",e=>{
     if(c&&confirm("Terminar o casal da "+c.local+"? O histórico fica guardado.")){ c.ativo=false; c.fim=hojeISO(); guardar(); desenhar(); } }
   if(acao==="fechar-postura"){ const p=posturaPorId(alvo);
     if(p&&confirm("Fechar esta postura?")){ p.estado="fechada"; p.fim=hojeISO(); guardar(); desenhar(); } }
+  if(acao==="ir-casal"){ mostrarEcra("casais");
+    const el=document.getElementById("casal-"+alvo); if(el) el.scrollIntoView({behavior:"smooth"}); }
   if(acao==="ver-postura"){ mostrarEcra("posturas");
     const el=document.getElementById("postura-"+alvo); if(el) el.scrollIntoView({behavior:"smooth"}); }
 });
@@ -545,7 +635,7 @@ function mostrarEcra(nome){
 }
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>mostrarEcra(b.dataset.ecra));
 $("#btn-opcoes").onclick=()=>mostrarEcra("opcoes");
-$("#btn-voltar-inicio").onclick=()=>mostrarEcra("inicio");
+document.querySelectorAll(".voltar-inicio").forEach(b=>b.onclick=()=>mostrarEcra("inicio"));
 $("#btn-nova-ave").onclick=()=>formAve(null);
 $("#btn-novo-casal").onclick=formCasal;
 $("#pesquisa-ave").addEventListener("input",desenharAves);

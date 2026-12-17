@@ -1,6 +1,6 @@
 "use strict";
 /* Service worker: cache-first para funcionar 100% offline no aviário. */
-const CACHE = "aviario-v3";
+const CACHE = "aviario-v4";
 const FICHEIROS = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", (e) => {
